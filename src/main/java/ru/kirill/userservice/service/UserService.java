@@ -1,65 +1,82 @@
 package ru.kirill.userservice.service;
 
-import ru.kirill.userservice.dao.UserDao;
+import org.springframework.stereotype.Service;
+import ru.kirill.userservice.repository.UserRepository;
+import ru.kirill.userservice.dto.UserRequestDto;
+import ru.kirill.userservice.dto.UserResponseDto;
 import ru.kirill.userservice.entity.User;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
+@Service
 public class UserService {
 
-    private static final Logger log = LoggerFactory.getLogger(UserService.class);
+    private final UserRepository userRepository;
 
-    private final UserDao userDao;
 
-    public UserService(UserDao userDao) {
-        this.userDao = userDao;
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
+    public List<UserResponseDto> getAllUsers() {
+        return userRepository.findAll()
+                .stream()
+                .map(this::convertToDto)
+                .toList();
+    }
 
-    public void createUser(String name, String email, Integer age) {
+    public UserResponseDto getUserById(Long id) {
 
-        try {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-            User user = new User(
-                    name,
-                    email,
-                    age
-            );
+        return convertToDto(user);
+    }
 
-            userDao.save(user);
+    public UserResponseDto createUser(UserRequestDto dto) {
 
-            log.info("Создан пользователь: {}", user);
+        User user = new User(
+                dto.getName(),
+                dto.getEmail(),
+                dto.getAge()
+        );
 
-        } catch (Exception e) {
+        User savedUser = userRepository.save(user);
 
-            log.error(
-                    "Ошибка при создании пользователя: {}",
-                    e.getMessage()
-            );
+        return convertToDto(savedUser);
+    }
 
-            throw e;
+    public UserResponseDto updateUser(Long id, UserRequestDto dto) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        user.setName(dto.getName());
+        user.setEmail(dto.getEmail());
+        user.setAge(dto.getAge());
+
+        User updatedUser = userRepository.save(user);
+
+        return convertToDto(updatedUser);
+    }
+
+    public void deleteUser(Long id) {
+
+        if (!userRepository.existsById(id)) {
+            throw new RuntimeException("User not found");
         }
+
+        userRepository.deleteById(id);
     }
 
+    private UserResponseDto convertToDto(User user) {
 
-    public User getUserById(Long id) {
-        return userDao.findById(id);
-    }
-
-
-    public List<User> getAllUsers() {
-        return userDao.findAll();
-    }
-
-
-    public void updateUser(User user) {
-        userDao.update(user);
-    }
-
-
-    public void deleteUser(User user) {
-        userDao.delete(user);
+        return new UserResponseDto(
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                user.getAge(),
+                user.getCreatedAt()
+        );
     }
 }
