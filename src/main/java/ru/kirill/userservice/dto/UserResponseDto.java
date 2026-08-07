@@ -2,7 +2,7 @@ package ru.kirill.userservice.dto;
 
 import java.time.LocalDateTime;
 
-public class UserResponseDto {
+public class UserResponseDto{
 
     private Long id;
     private String name;

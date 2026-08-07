@@ -4,10 +4,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.hateoas.EntityModel;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.boot.test.mock.mockito.MockBean;
 
+import ru.kirill.userservice.assembler.UserModelAssembler;
 import ru.kirill.userservice.dto.UserRequestDto;
 import ru.kirill.userservice.dto.UserResponseDto;
 import ru.kirill.userservice.service.UserService;
@@ -15,6 +17,7 @@ import ru.kirill.userservice.service.UserService;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -34,6 +37,11 @@ class UserControllerTest {
 
     @MockBean
     private UserService userService;
+
+
+    @MockBean
+    private UserModelAssembler userModelAssembler;
+
 
 
     @Test
@@ -80,16 +88,22 @@ class UserControllerTest {
     void shouldGetAllUsers() throws Exception {
 
 
+        UserResponseDto user =
+                new UserResponseDto(
+                        1L,
+                        "Kirill",
+                        "kirill@mail.com",
+                        25,
+                        LocalDateTime.now()
+                );
+
+
         when(userService.getAllUsers())
-                .thenReturn(List.of(
-                        new UserResponseDto(
-                                1L,
-                                "Kirill",
-                                "kirill@mail.com",
-                                25,
-                                LocalDateTime.now()
-                        )
-                ));
+                .thenReturn(List.of(user));
+
+
+        when(userModelAssembler.toModel(any(UserResponseDto.class)))
+                .thenReturn(EntityModel.of(user));
 
 
         mockMvc.perform(get("/users"))
